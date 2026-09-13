@@ -2,8 +2,8 @@
 
 ## Il principio che governa tutto: le dipendenze puntano verso l'interno
 
-Il progetto è diviso in quattro strati. La regola è una sola e non ha eccezioni:
-**uno strato può conoscere solo quelli più interni di sé.**
+Ho diviso il progetto in quattro strati, con una sola regola e nessuna
+eccezione: **uno strato può conoscere solo quelli più interni di sé.**
 
 ```
 ┌──────────────────────────────────────────────────────────┐
@@ -34,8 +34,8 @@ un fornitore che *implementa* un'interfaccia dichiarata da `application`.
 
 ## Che cosa garantisce questa disposizione
 
-**Nessuna classe di `domain` o di `application` importa JavaFX.** È verificabile
-in un secondo:
+**Nessuna classe di `domain` o di `application` importa JavaFX.** Si verifica in
+un secondo:
 
 ```bash
 grep -r "javafx" src/main/java/it/unicam/cs/mpgc/rpg125949/domain \
@@ -43,18 +43,18 @@ grep -r "javafx" src/main/java/it/unicam/cs/mpgc/rpg125949/domain \
 # nessun risultato
 ```
 
-Di conseguenza, affiancare un'interfaccia web o mobile significa **scrivere un
-nuovo package accanto a `ui`**, riutilizzando integralmente regole di
-combattimento, avanzamento del torneo e salvataggio. È esattamente la richiesta
-della specifica di progetto: garantire possibili future estensioni su più
+Di conseguenza, per affiancare un'interfaccia web o mobile basta **scrivere un
+nuovo package accanto a `ui`**, riutilizzando per intero regole di
+combattimento, avanzamento del torneo e salvataggio. È esattamente ciò che
+chiede la specifica di progetto: garantire possibili future estensioni su più
 dispositivi.
 
 Allo stesso modo, **una sola classe dell'intero progetto sa cosa sia JSON**:
-`JsonGameRepository`. Il nome compare in un secondo punto, `ArenaApplication`,
-ma soltanto per *sceglierla* all'avvio: è il punto di composizione, dove si
-decide quali implementazioni usare, e non usa la libreria di serializzazione.
-Sostituire il formato di salvataggio significa quindi scrivere una nuova classe
-e cambiare una riga in `ArenaApplication`.
+`JsonGameRepository`. Il nome compare anche in `ArenaApplication`, ma soltanto
+per *sceglierla* all'avvio: è il punto di composizione, dove decido quali
+implementazioni usare, e non usa la libreria di serializzazione. Per sostituire
+il formato di salvataggio basta quindi scrivere una nuova classe e cambiare una
+riga in `ArenaApplication`.
 
 ---
 
@@ -62,7 +62,7 @@ e cambiare una riga in `ArenaApplication`.
 
 ### `domain` — le regole del gioco
 
-Contiene il modello e le regole, e non dipende da nulla. È diviso in tre aree:
+Contiene il modello e le regole, e non dipende da nulla. L'ho diviso in tre aree:
 
 - **`character`** — chi combatte: `Fighter`, le sue `Stats`, la sua `Team`.
 - **`combat`** — come si combatte: il motore `Battle`, le `Ability`, il calcolo
@@ -73,24 +73,24 @@ Contiene il modello e le regole, e non dipende da nulla. È diviso in tre aree:
 
 Coordina gli oggetti di dominio per realizzare ciò che il giocatore vuole fare:
 giocare un turno, avanzare nel torneo, salvare, riprendere. Non contiene regole
-di combattimento; le **usa**.
+di combattimento: le **usa**.
 
-Contiene anche il sottopackage `port`, dove è dichiarato di che cosa lo strato
-ha bisogno dal mondo esterno.
+Contiene anche il sottopackage `port`, dove dichiaro di che cosa lo strato ha
+bisogno dal mondo esterno.
 
 ### `persistence` — un fornitore
 
-Implementa le porte dichiarate da `application`. Oggi con un file JSON, domani
+Implementa le porte dichiarate da `application`: oggi con un file JSON, domani
 con quello che serve.
 
 ### `ui` — la presentazione
 
-Mostra lo stato e inoltra i comandi. 643 righe che non contengono **nessuna
-regola di gioco**: nessun calcolo di danno, nessuna decisione su chi agisca per
-primo, nessun controllo su quando una battaglia sia conclusa.
+Mostra lo stato e inoltra i comandi. Sono 643 righe che non contengono
+**nessuna regola di gioco**: nessun calcolo di danno, nessuna decisione su chi
+agisca per primo, nessun controllo su quando una battaglia sia conclusa.
 
 L'unica cosa che le compete davvero è tradurre i resoconti in frasi: il dominio
-restituisce numeri, la lingua italiana vive soltanto qui. Se il dominio
+restituisce numeri, e la lingua italiana vive soltanto qui. Se il dominio
 producesse "Kael infligge 38 danni", una futura versione web si porterebbe
 dietro l'italiano incorporato nella logica di gioco.
 
@@ -100,8 +100,8 @@ dietro l'italiano incorporato nella logica di gioco.
 
 ### Responsabilità singola (SRP)
 
-Il caso più evidente è il combattimento, che avrebbe potuto benissimo stare in
-un'unica classe e invece è diviso fra quattro:
+Il caso più evidente è il combattimento: avrebbe potuto stare tutto in un'unica
+classe, e invece l'ho diviso fra quattro:
 
 | Classe | Fa **soltanto** questo |
 |---|---|
@@ -111,11 +111,12 @@ un'unica classe e invece è diviso fra quattro:
 | `Ability` | produce il proprio effetto |
 
 `Battle` non sa come si calcola un danno; `DamageCalculator` non sa che esistano
-i turni. È questa divisione a impedire la nascita di una classe che sa tutto.
+i turni. È questa divisione a impedire che nasca una classe che sa tutto.
 
 ### Aperto/chiuso (OCP)
 
-Le estensioni previste si realizzano **aggiungendo classi**, mai modificandone:
+Ho fatto in modo che le estensioni previste si realizzino **aggiungendo
+classi**, mai modificandone:
 
 - una mossa nuova → una classe che estende `AbstractAbility`;
 - un avversario più scaltro → una classe che estende `AbstractEnemyAI`;
@@ -142,13 +143,13 @@ Le interfacce hanno un metodo, al massimo tre: `TurnOrder` ne dichiara uno,
 
 ### Inversione delle dipendenze (DIP)
 
-`GameRepository` è dichiarata in `application/port`, cioè **accanto a chi la
+Ho dichiarato `GameRepository` in `application/port`, cioè **accanto a chi la
 usa** e non insieme all'implementazione. Lo strato applicativo dichiara di che
-cosa ha bisogno e sono le implementazioni ad adeguarsi.
+cosa ha bisogno, e sono le implementazioni ad adeguarsi.
 
 Lo stesso vale per `DamageCalculator`, che le abilità ricevono dall'esterno, e
-per il generatore casuale, che `RandomAI` non crea ma riceve — scelta che rende
-le partite riproducibili e i test deterministici.
+per il generatore casuale, che `RandomAI` non crea ma riceve: così le partite
+sono riproducibili e i test deterministici.
 
 ---
 
@@ -158,8 +159,8 @@ Fra i package `domain.character` e `domain.combat` esiste una **dipendenza
 circolare**: `Fighter` conosce `Ability` (possiede un repertorio di mosse) e
 `Ability` conosce `Fighter` (agisce su combattenti).
 
-È deliberata. Un combattente e le sue mosse sono concetti mutuamente dipendenti
-dello stesso modello: spezzare il ciclo richiederebbe interfacce ponte o un
-sistema a eventi, aggiungendo complessità senza alcun beneficio concreto. Il
-ciclo resta confinato all'interno del dominio e non attraversa gli strati, che
-è il vincolo che conta davvero per l'estendibilità.
+L'ho accettata deliberatamente. Un combattente e le sue mosse sono concetti
+mutuamente dipendenti dello stesso modello: per spezzare il ciclo servirebbero
+interfacce ponte o un sistema a eventi, cioè complessità in più senza un
+beneficio concreto. Il ciclo resta confinato nel dominio e non attraversa gli
+strati, che è il vincolo che conta davvero per l'estendibilità.

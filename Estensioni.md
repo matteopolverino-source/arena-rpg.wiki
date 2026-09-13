@@ -1,8 +1,9 @@
 # Estendere il progetto
 
-Il progetto è stato costruito perché le aggiunte più prevedibili si facciano
-**scrivendo classi nuove, non modificando quelle esistenti**. Questa pagina
-elenca i punti di innesto previsti e, per ciascuno, che cosa occorre toccare.
+Ho costruito il progetto in modo che le aggiunte più prevedibili si facciano
+**scrivendo classi nuove, non modificando quelle esistenti**. In questa pagina
+elenco i punti di innesto che ho previsto e, per ciascuno, che cosa occorre
+toccare.
 
 La colonna che conta è l'ultima.
 
@@ -56,15 +57,15 @@ public class DrainAbility extends AbstractAbility {
 }
 ```
 
-Basta poi consegnarla a un combattente in `DefaultGameContent`. **Non si tocca
+Basta poi assegnarla a un combattente in `DefaultGameContent`. **Non si tocca
 `Battle`**, che individua il bersaglio chiedendolo all'abilità, né si toccano le
 strategie avversarie, che la confronteranno automaticamente con le altre tramite
 `estimateEffect`.
 
 ## Aggiungere un elemento
 
-Si aggiunge la voce all'enumerazione e si dichiara la sua relazione nella
-tabella di efficacia:
+Si aggiunge la voce all'enumerazione e se ne dichiara la relazione nella tabella
+di efficacia:
 
 ```java
 public enum Element { FIRE, WATER, NATURE, LIGHTNING, NEUTRAL }
@@ -77,9 +78,9 @@ cycle.put(Element.LIGHTNING, Element.WATER);   // il fulmine percorre l'acqua
 Il calcolo del danno non cambia: la ricerca del moltiplicatore avviene su una
 mappa, in tempo costante, e non dipende da quanti elementi esistano.
 
-Un test già presente, `everyPairOfElementsHasAMultiplier`, **fallirà subito** se
-si aggiunge un elemento senza dichiararne le relazioni — invece di produrre
-silenziosamente danni sbagliati durante una partita.
+Un test già presente, `everyPairOfElementsHasAMultiplier`, **fallisce subito** se
+si aggiunge un elemento senza dichiararne le relazioni, invece di produrre in
+silenzio danni sbagliati durante una partita.
 
 ## Aggiungere una strategia avversaria
 
@@ -88,15 +89,15 @@ public class CowardlyAI extends AbstractEnemyAI {
 
     @Override
     protected Ability select(Fighter self, Fighter opponent, List<Ability> available) {
-        // fugge dalle cure e attacca solo quando l'avversario è debole
+        // attacca solo quando l'avversario è debole, altrimenti si cura
         ...
     }
 }
 ```
 
-Si associa poi a una tappa. La validazione degli argomenti è già garantita dalla
-classe base, che applica il Template Method: `chooseAbility` è `final`, quindi
-nessuna strategia può dimenticare un controllo.
+Poi la si associa a una tappa. La validazione degli argomenti è già garantita
+dalla classe base, che applica il Template Method: `chooseAbility` è `final`,
+quindi nessuna strategia può dimenticare un controllo.
 
 ## Cambiare il bilanciamento
 
@@ -105,7 +106,7 @@ introdurre i colpi critici, per esempio:
 
 ```java
 public class CriticalDamageCalculator implements DamageCalculator {
-    // avvolge quello standard e ogni tanto raddoppia
+    // avvolge quello standard e ogni tanto raddoppia il danno
 }
 ```
 
@@ -114,9 +115,9 @@ se ne accorge.
 
 ## Cambiare contenuti e struttura del torneo
 
-`GameContent` dichiara *cosa* si gioca, separatamente da *come* si gioca. Una
-diversa implementazione può leggere personaggi e tappe da un file di
-configurazione, proporre più campagne, o generarle a caso:
+`GameContent` dichiara *cosa* si gioca, separatamente da *come* si gioca.
+Un'implementazione diversa può leggere personaggi e tappe da un file di
+configurazione, proporre più campagne o generarle a caso:
 
 ```java
 public class FileBasedGameContent implements GameContent {
@@ -142,10 +143,10 @@ quali implementazioni usare. Nessuna regola di gioco viene toccata.
 ## Aggiungere un'interfaccia web o mobile
 
 È l'estensione che la specifica di progetto chiede esplicitamente di rendere
-possibile, ed è garantita dalla direzione delle dipendenze: **nessuna classe di
+possibile, e la garantisce la direzione delle dipendenze: **nessuna classe di
 `domain` o di `application` importa JavaFX.**
 
-Verificabile in un comando:
+Si verifica con un comando:
 
 ```bash
 grep -r "javafx" src/main/java/it/unicam/cs/mpgc/rpg125949/domain \
@@ -174,10 +175,10 @@ chi agisca per primo.
 | Effetti di stato prolungati (veleno, stordimento) | Una `StatusEffect` applicata dalle abilità e consumata da `Battle` a fine turno |
 | Avanzamento di livello | `Fighter` riceve esperienza; `Tournament` la assegna a fine tappa |
 | Oggetti consumabili | Nuove implementazioni di `Ability`, gestite da un inventario in `Team` |
-| Più salvataggi | `GameRepository` prende un identificativo di partita |
-| Squadre avversarie multiple | Già possibile: `TournamentStage` accetta un `Team`, che ne ammette fino a quattro |
+| Più salvataggi | `GameRepository` riceve un identificativo di partita |
+| Squadre avversarie di più membri | Già possibile: `TournamentStage` accetta un `Team`, che ne ammette fino a quattro |
 
 L'ultima riga merita una nota: **il supporto a squadre avversarie di più membri
-esiste già ed è testato**, ma la campagna predefinita non lo usa. Aggiungere un
-avversario con due combattenti richiede soltanto di elencarli in
+esiste già ed è testato**, ma nella campagna predefinita non l'ho usato. Per
+aggiungere un avversario con due combattenti basta elencarli in
 `DefaultGameContent`.

@@ -1,12 +1,12 @@
 # Responsabilità delle classi e delle interfacce
 
-Le responsabilità sono state individuate ponendo su ogni classe la stessa
-domanda: **quale singola cosa deve saper fare, e quale non la riguarda?** La
-seconda metà della domanda è quella che ha determinato la maggior parte delle
-scelte, perché è ciò che impedisce a una classe di crescere fino a sapere tutto.
+Ho individuato le responsabilità ponendomi per ogni classe la stessa domanda:
+**quale singola cosa deve saper fare, e quale non la riguarda?** È stata
+soprattutto la seconda metà della domanda a guidare le scelte, perché è quella
+che impedisce a una classe di crescere fino a sapere tutto.
 
-Le tabelle riportano, accanto a ogni classe, anche ciò che *non* le compete:
-è lì che si legge il confine.
+Nelle tabelle riporto, accanto a ogni classe, anche ciò che *non* le compete: è
+lì che si legge il confine.
 
 ---
 
@@ -24,8 +24,8 @@ restano due combattenti distinti. L'immutabilità di `Stats` garantisce che le
 statistiche di base non vengano alterate dagli effetti temporanei di una
 battaglia.
 
-**`Team` non lascia toccare la propria composizione**: la lista dei membri viene
-copiata alla costruzione e restituita in sola lettura, perché altrimenti si
+**`Team` non lascia toccare la propria composizione**: copia la lista dei membri
+alla costruzione e la restituisce in sola lettura, perché altrimenti si
 potrebbero aggiungere o togliere combattenti aggirando i controlli.
 
 ---
@@ -45,24 +45,25 @@ potrebbero aggiungere o togliere combattenti aggirando i controlli.
 | `HealAbility` | Ripristinare punti vita | — |
 | `TargetType` *(enum)* | Distinguere se una mossa colpisca sé stessi o l'avversario | — |
 | `TurnOrder` *(interfaccia)* | Stabilire l'ordine in cui si agisce | Far agire qualcuno |
-| `SpeedTurnOrder` | Ordinare per velocità, stabilmente | — |
+| `SpeedTurnOrder` | Ordinare per velocità, in modo stabile | — |
 | `TurnResult` *(record)* | Descrivere che cosa è accaduto in un'azione | Formulare frasi per il giocatore |
 | `Battle` *(classe)* | Coordinare lo scontro: chi agisce, su chi, quando è finito | Calcolare danni, decidere l'ordine, applicare effetti |
 
 ### Perché il calcolo del danno è un'interfaccia
 
 La formula del danno è una **regola di bilanciamento**, non una proprietà del
-combattente né del motore. Isolandola dietro `DamageCalculator` la si può
-sostituire — per introdurre colpi critici, per esempio — senza toccare nient'altro.
+combattente né del motore. L'ho isolata dietro `DamageCalculator` per poterla
+sostituire — per introdurre i colpi critici, per esempio — senza toccare
+nient'altro.
 
 ### Perché l'abilità dichiara il proprio bersaglio
 
 `Battle` deve sapere se una mossa colpisca l'avversario o chi la lancia. La
-soluzione ingenua sarebbe controllare di che tipo di abilità si tratti; ma così
+soluzione ingenua sarebbe controllare di che tipo di abilità si tratti, ma così
 ogni nuovo tipo di mossa costringerebbe a modificare il motore.
 
-Chiedendolo all'abilità tramite `getTargetType()`, `Battle` non cambia mai. È il
-motivo per cui **non esiste un solo `instanceof` in tutto il progetto**.
+Facendolo dichiarare all'abilità tramite `getTargetType()`, `Battle` non cambia
+mai. È il motivo per cui **non c'è un solo `instanceof` in tutto il progetto**.
 
 ### Perché l'abilità sa stimare il proprio effetto senza produrlo
 
@@ -77,7 +78,7 @@ ormai allo stremo.
 ### Perché `TurnResult` contiene numeri e non frasi
 
 Il resoconto descrive l'accaduto in termini di dominio — chi, con cosa, su chi,
-con quale effetto — lasciando all'interfaccia il compito di renderlo leggibile.
+con quale effetto — e lascia all'interfaccia il compito di renderlo leggibile.
 Se il dominio producesse testo, una futura versione web o mobile si ritroverebbe
 i messaggi in italiano incorporati nella logica di gioco.
 
@@ -121,14 +122,14 @@ significa quindi aggiungere una classe, non inserire condizioni in `Battle`.
 | `GameRepository` *(interfaccia)* | Dichiarare di che cosa il gioco ha bisogno per salvare | Come lo si faccia |
 | `PersistenceException` | Segnalare un guasto di salvataggio senza rivelarne la natura | — |
 
-**La strategia sta nella tappa, non nel torneo.** Comporre scale di difficoltà
-diverse — crescente, alternata, a tema — non richiede di modificare `Tournament`,
-che usa soltanto ciò che la tappa dichiara.
+**Ho legato la strategia alla tappa, non al torneo.** Così comporre scale di
+difficoltà diverse — crescente, alternata, a tema — non richiede di modificare
+`Tournament`, che usa soltanto ciò che la tappa dichiara.
 
-**`GameService` esiste per tenere sottile l'interfaccia grafica.** Il giocatore
-dichiara la propria mossa, e il servizio si occupa del resto: sceglie quella
+**`GameService` serve a tenere sottile l'interfaccia grafica.** Il giocatore
+dichiara la propria mossa e il servizio si occupa del resto: sceglie quella
 avversaria tramite la strategia della tappa, esegue il turno, registra l'esito e
-fa avanzare il torneo. Grazie a questa facciata, nell'interfaccia non è possibile
+fa avanzare il torneo. Con questa facciata, nell'interfaccia non si possono
 infilare regole nemmeno volendo.
 
 ---
@@ -140,8 +141,8 @@ infilare regole nemmeno volendo.
 | `JsonGameRepository` | Conservare e recuperare l'avanzamento in un file JSON |
 
 Nessun guasto della libreria di serializzazione trapela verso l'esterno: viene
-tradotto in `PersistenceException`, così chi ha salvato non deve sapere in che
-formato lo si sia fatto per poter gestire un errore.
+tradotto in `PersistenceException`, così chi ha chiesto di salvare non deve
+sapere in che formato lo si faccia per poter gestire un errore.
 
 ---
 
@@ -158,8 +159,8 @@ formato lo si sia fatto per poter gestire un errore.
 
 **`ArenaApplication` è l'unico punto che nomina le implementazioni concrete**
 (`DefaultGameContent`, `JsonGameRepository`, `SpeedTurnOrder`). Tutte le altre
-classi conoscono soltanto interfacce, quindi cambiare persistenza, contenuti o
-regole d'ordine significa modificare una classe sola.
+classi conoscono soltanto interfacce, quindi per cambiare persistenza, contenuti
+o regole d'ordine basta modificare una classe sola.
 
 **`FighterPanel` non conserva stato**: a ogni aggiornamento rilegge il
 combattente. Un'interfaccia che duplica i dati del modello finisce prima o poi
